@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kelompok2.jendela.feature.assessment.data.AssessmentRepository
 import com.kelompok2.jendela.feature.assessment.model.Assessment
+import com.kelompok2.jendela.feature.assessment.model.AssessmentAspect
 import com.kelompok2.jendela.feature.assessment.model.AssessorRole
+import com.kelompok2.jendela.feature.assessment.model.toSummary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,34 +25,94 @@ class AssessmentViewModel(
     init {
         viewModelScope.launch {
             repository.observeAssessments(placementId, month).collect { assessments ->
-                val submittedRoles = assessments.map { it.assessorRole }.toSet()
-                _uiState.update {
-                    it.copy(isLoading = false, submittedRoles = submittedRoles)
+                val company = assessments.firstOrNull {
+                    it.assessorRole == AssessorRole.COMPANY
+                }
+                val worker = assessments.firstOrNull {
+                    it.assessorRole == AssessorRole.WORKER
+                }
+
+                val results = if (
+                    worker?.hasCompleteScores == true &&
+                    company?.hasCompleteScores == true
+                ) {
+                    worker.toSummary(company.scores)
+                } else {
+                    emptyList()
+                }
+
+                _uiState.update { current ->
+                    current.copy(
+                        isLoading = false,
+                        isSaving = current.isSaving && worker == null,
+                        submittedRoles = assessments.map { it.assessorRole }.toSet(),
+                        selectedScores = worker?.scores ?: current.selectedScores,
+                        feedback = worker?.feedback ?: current.feedback,
+                        summary = results
+                    )
                 }
             }
         }
     }
 
-    fun submitAssessment(role: AssessorRole, feedback: String) {
-        val trimmedFeedback = feedback.trim()
+    fun selectScore(aspect: AssessmentAspect, score: Int) {
+        if (score !in 1..5) return
 
-        if (trimmedFeedback.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Feedback wajib diisi.") }
+        _uiState.update { current ->
+            if (current.workerSubmitted || current.isSaving) {
+                current
+            } else {
+                current.copy(
+                    selectedScores = current.selectedScores + (aspect to score),
+                    errorMessage = null
+                )
+            }
+        }
+    }
+
+    fun updateFeedback(value: String) {
+        _uiState.update { current ->
+            if (current.workerSubmitted || current.isSaving) {
+                current
+            } else {
+                current.copy(feedback = value, errorMessage = null)
+            }
+        }
+    }
+
+    fun submitWorkerAssessment() {
+        val current = _uiState.value
+
+        if (current.isLoading || current.isSaving || current.workerSubmitted) return
+
+        if (current.missingAspects.isNotEmpty()) {
+            _uiState.update { it.copy(showValidation = true) }
             return
         }
 
-        _uiState.update { it.copy(errorMessage = null) }
+        val assessment = Assessment(
+            placementId = placementId,
+            month = month,
+            assessorRole = AssessorRole.WORKER,
+            feedback = current.feedback.trim(),
+            scores = current.selectedScores
+        )
+
+        _uiState.update {
+            it.copy(isSaving = true, showValidation = false, errorMessage = null)
+        }
 
         viewModelScope.launch {
             try {
-                repository.save(
-                    Assessment(placementId, month, role, trimmedFeedback)
-                )
+                repository.save(assessment)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 _uiState.update {
-                    it.copy(errorMessage = "Evaluasi gagal disimpan.")
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = "Evaluasi gagal disimpan. Silakan coba lagi."
+                    )
                 }
             }
         }
