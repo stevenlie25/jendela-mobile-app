@@ -1,4 +1,4 @@
-package com.kelompok2.jendela.feature.pelatihan
+package com.kelompok2.jendela.feature.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -125,7 +125,7 @@ fun LoginScreen(
             visualTransformation = PasswordVisualTransformation(),
             colors = fieldColors,
             singleLine = true,
-            shape = RoundedCornerShape(5.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(5.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -139,7 +139,7 @@ fun LoginScreen(
                 disabledContainerColor = green.copy(alpha = 0.65f),
                 disabledContentColor = Color.White
             ),
-            shape = RoundedCornerShape(8.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Login")

@@ -1,4 +1,4 @@
-package com.kelompok2.jendela.feature.pelatihan
+package com.kelompok2.jendela.feature.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -124,7 +124,7 @@ fun RegisterScreen(
             visualTransformation = PasswordVisualTransformation(),
             colors = fieldColors,
             singleLine = true,
-            shape = RoundedCornerShape(5.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(5.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -143,7 +143,7 @@ fun RegisterScreen(
             },
             colors = fieldColors,
             singleLine = true,
-            shape = RoundedCornerShape(5.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(5.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -160,7 +160,7 @@ fun RegisterScreen(
                 disabledContainerColor = green.copy(alpha = 0.65f),
                 disabledContentColor = Color.White
             ),
-            shape = RoundedCornerShape(8.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Register")
