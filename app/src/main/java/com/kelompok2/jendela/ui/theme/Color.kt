@@ -5,9 +5,9 @@ import androidx.compose.ui.graphics.Color
 
 object JendelaColors {
     val Primary = Color(0xFF3A6B4C)
-    val Gold = Color(0xFFE2C275)
+    val Gold = Color(0xFFE7C777)
     val Mint = Color(0xFFDFEBE0)
-    val Surface = Color(0xFFF9FAFB)
+    val Surface = Color(0xFFF8F9F8)
     val Forest = Color(0xFF023616)
     val White = Color.White
     val Heading = Color.Black
@@ -17,7 +17,8 @@ object JendelaColors {
     val Placeholder = Color(0xFF8A8F8C)
     val Inactive = Color(0xFFDEDBD4)
     val Chip = Color(0xFFD9D9D9)
-    val Header = Brush.horizontalGradient(listOf(Color(0xFFE1C47F), Color(0xFF49755A)))
+    val Error = Color(0xFFB3261E)
+    val Header = Brush.horizontalGradient(listOf(Gold, Primary))
     val Chat = Brush.verticalGradient(listOf(Color(0xFFDFE7E2), Primary))
     // Approximate course stops until the Figma layer values are available.
     val Course = Brush.verticalGradient(listOf(Gold, Forest))

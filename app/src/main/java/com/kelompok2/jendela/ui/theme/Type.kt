@@ -15,13 +15,24 @@ internal fun jendelaTypography(family: FontFamily): Typography {
     val regular = FontWeight.Normal
     val medium = FontWeight.Medium
     return Typography(
-        displayLarge = style(40, 48, bold), displayMedium = style(36, 44, bold),
-        displaySmall = style(32, 40, bold), headlineLarge = style(30, 38, bold),
-        headlineMedium = style(26, 34, bold), headlineSmall = style(22, 28, bold),
-        titleLarge = style(20, 26, bold), titleMedium = style(16, 22, FontWeight.SemiBold),
-        titleSmall = style(14, 20, FontWeight.SemiBold), bodyLarge = style(16, 24, regular),
-        bodyMedium = style(14, 20, regular), bodySmall = style(12, 16, regular),
-        labelLarge = style(14, 20, medium), labelMedium = style(12, 16, medium),
+        displayLarge = style(40, 48, bold),
+        displayMedium = style(36, 44, bold),
+        displaySmall = style(32, 40, bold),
+
+        headlineLarge = style(30, 38, bold),
+        headlineMedium = style(23, 30, bold),
+        headlineSmall = style(22, 28, bold),
+
+        titleLarge = style(19, 26, bold),
+        titleMedium = style(16, 22, FontWeight.SemiBold),
+        titleSmall = style(14, 20, FontWeight.SemiBold),
+
+        bodyLarge = style(16, 24, regular),
+        bodyMedium = style(13, 20, regular),
+        bodySmall = style(12, 16, regular),
+
+        labelLarge = style(14, 20, medium),
+        labelMedium = style(12, 16, medium),
         labelSmall = style(11, 16, medium)
-    )
+        )
 }
