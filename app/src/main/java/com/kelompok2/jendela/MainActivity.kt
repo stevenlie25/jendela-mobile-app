@@ -39,6 +39,7 @@ import com.kelompok2.jendela.feature.pelatihan.JendelaHeader
 import com.kelompok2.jendela.feature.pelatihan.Training
 import com.kelompok2.jendela.feature.pelatihan.TrainingDetailScreen
 import com.kelompok2.jendela.feature.pelatihan.TrainingSamples
+import com.kelompok2.jendela.feature.profile.EditProfileScreen
 import com.kelompok2.jendela.feature.profile.ProfileScreen
 import com.kelompok2.jendela.ui.DelaAiButton
 import com.kelompok2.jendela.ui.theme.JendelaTheme
@@ -63,14 +64,10 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
 
                 var showRegister by remember { mutableStateOf(false) }
-                var currentAccount by remember {
-                    mutableStateOf<UserAccount?>(null)
-                }
+                var currentAccount by remember { mutableStateOf<UserAccount?>(null) }
                 var page by remember { mutableStateOf("dashboard") }
                 var chatReturnPage by remember { mutableStateOf("dashboard") }
-                var selectedTraining by remember {
-                    mutableStateOf<Training?>(null)
-                }
+                var selectedTraining by remember { mutableStateOf<Training?>(null) }
                 var message by remember { mutableStateOf("") }
                 var busy by remember { mutableStateOf(false) }
 
@@ -108,13 +105,17 @@ class MainActivity : ComponentActivity() {
 
                 BackHandler(
                     enabled = currentAccount != null &&
-                            (page == "chatbot" || selectedTraining != null)
+                            (page == "chatbot" ||
+                                    selectedTraining != null ||
+                                    page == "edit_profile")
                 ) {
-                    if (page == "chatbot") {
-                        closeChatbot()
-                    } else {
-                        selectedTraining = null
-                        message = ""
+                    when {
+                        page == "chatbot" -> closeChatbot()
+                        selectedTraining != null -> {
+                            selectedTraining = null
+                            message = ""
+                        }
+                        else -> openPage("profile")
                     }
                 }
 
@@ -134,11 +135,8 @@ class MainActivity : ComponentActivity() {
                                                 busy = true
                                                 message = ""
                                                 scope.launch {
-                                                    val result =
-                                                        accountRepository.register(
-                                                            email,
-                                                            password
-                                                        )
+                                                    val result = accountRepository
+                                                        .register(email, password)
                                                     busy = false
                                                     result.onSuccess { account ->
                                                         currentAccount = account
@@ -166,11 +164,8 @@ class MainActivity : ComponentActivity() {
                                                 busy = true
                                                 message = ""
                                                 scope.launch {
-                                                    val result =
-                                                        accountRepository.login(
-                                                            email,
-                                                            password
-                                                        )
+                                                    val result = accountRepository
+                                                        .login(email, password)
                                                     busy = false
                                                     result.onSuccess { account ->
                                                         currentAccount = account
@@ -199,18 +194,10 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     JendelaHeader(
                                         selectedPage = "",
-                                        onLogoClick = {
-                                            openPage("dashboard")
-                                        },
-                                        onCoursesClick = {
-                                            openPage("courses")
-                                        },
-                                        onBusinessClick = {
-                                            openPage("business")
-                                        },
-                                        onProfileClick = {
-                                            openPage("profile")
-                                        }
+                                        onLogoClick = { openPage("dashboard") },
+                                        onCoursesClick = { openPage("courses") },
+                                        onBusinessClick = { openPage("business") },
+                                        onProfileClick = { openPage("profile") }
                                     )
 
                                     TextButton(onClick = { closeChatbot() }) {
@@ -220,9 +207,7 @@ class MainActivity : ComponentActivity() {
                                     Text(
                                         text = "Dela AI",
                                         color = Color(0xFF3A6B4C),
-                                        modifier = Modifier.padding(
-                                            horizontal = 24.dp
-                                        )
+                                        modifier = Modifier.padding(horizontal = 24.dp)
                                     )
 
                                     Text(
@@ -237,39 +222,29 @@ class MainActivity : ComponentActivity() {
                                 Box(modifier = Modifier.weight(1f)) {
                                     TrainingDetailScreen(
                                         training = selectedTraining!!,
-                                        isEnrolled =
-                                            selectedTraining!!.id in
-                                                    enrolledTrainingIds,
+                                        isEnrolled = selectedTraining!!.id in
+                                                enrolledTrainingIds,
                                         onBack = {
                                             selectedTraining = null
                                             message = ""
                                         },
                                         onEnroll = {
                                             val userId = currentAccount?.id
-                                            val trainingId =
-                                                selectedTraining?.id
+                                            val trainingId = selectedTraining?.id
 
-                                            if (
-                                                !busy &&
+                                            if (!busy &&
                                                 userId != null &&
                                                 trainingId != null
                                             ) {
                                                 busy = true
                                                 message = ""
-
                                                 scope.launch {
-                                                    val result =
-                                                        enrollmentRepository
-                                                            .enroll(
-                                                                userId,
-                                                                trainingId
-                                                            )
+                                                    val result = enrollmentRepository
+                                                        .enroll(userId, trainingId)
                                                     busy = false
-
                                                     result.onFailure { error ->
-                                                        message =
-                                                            error.message
-                                                                ?: "Pendaftaran gagal"
+                                                        message = error.message
+                                                            ?: "Pendaftaran gagal"
                                                     }
                                                 }
                                             }
@@ -299,24 +274,66 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
 
+                            page == "edit_profile" -> {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    EditProfileScreen(
+                                        account = currentAccount!!,
+                                        onSave = {
+                                                username,
+                                                email,
+                                                phone,
+                                                birthDate,
+                                                location ->
+                                            val account = currentAccount
+                                            if (!busy && account != null) {
+                                                busy = true
+                                                message = ""
+                                                scope.launch {
+                                                    val result = accountRepository
+                                                        .updateProfile(
+                                                            account = account,
+                                                            username = username,
+                                                            email = email,
+                                                            phone = phone,
+                                                            birthDate = birthDate,
+                                                            location = location
+                                                        )
+                                                    busy = false
+                                                    result.onSuccess { updated ->
+                                                        currentAccount = updated
+                                                        page = "profile"
+                                                    }.onFailure { error ->
+                                                        message = error.message
+                                                            ?: "Profil gagal disimpan"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        onBack = { openPage("profile") },
+                                        onCoursesClick = { openPage("courses") },
+                                        onBusinessClick = {
+                                            openPage("business")
+                                        }
+                                    )
+                                }
+                            }
+
                             page == "profile" -> {
                                 val enrolledTrainings =
                                     enrolledTrainingIds.mapNotNull { id ->
-                                        TrainingSamples.items.find {
-                                                training -> training.id == id
-                                        }
+                                        TrainingSamples.items.find { it.id == id }
                                     }
 
                                 Box(modifier = Modifier.weight(1f)) {
                                     ProfileScreen(
-                                        email = currentAccount
-                                            ?.email
-                                            .orEmpty(),
-                                        enrolledTrainings =
-                                            enrolledTrainings,
+                                        account = currentAccount!!,
+                                        enrolledTrainings = enrolledTrainings,
                                         onTrainingClick = { training ->
                                             selectedTraining = training
                                             message = ""
+                                        },
+                                        onEditClick = {
+                                            openPage("edit_profile")
                                         },
                                         onDashboardClick = {
                                             openPage("dashboard")
@@ -356,10 +373,8 @@ class MainActivity : ComponentActivity() {
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .padding(24.dp),
-                                        verticalArrangement =
-                                            Arrangement.Center,
-                                        horizontalAlignment =
-                                            Alignment.CenterHorizontally
+                                        verticalArrangement = Arrangement.Center,
+                                        horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Text(
                                             text = "Halaman Business sedang disiapkan.",
@@ -371,10 +386,10 @@ class MainActivity : ComponentActivity() {
                             }
 
                             else -> {
-                                val username = currentAccount
-                                    ?.email
-                                    ?.substringBefore("@")
-                                    .orEmpty()
+                                val account = currentAccount!!
+                                val username = account.username.ifBlank {
+                                    account.email.substringBefore("@")
+                                }
 
                                 Box(modifier = Modifier.weight(1f)) {
                                     DashboardScreen(
@@ -424,8 +439,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    if (
-                        currentAccount != null &&
+                    if (currentAccount != null &&
                         page != "chatbot" &&
                         !busy
                     ) {

@@ -53,4 +53,42 @@ class AccountRepository(private val dao: UserAccountDao) {
                 account
             }
         }
+
+    suspend fun updateProfile(
+        account: UserAccount,
+        username: String,
+        email: String,
+        phone: String,
+        birthDate: String,
+        location: String
+    ): Result<UserAccount> = withContext(Dispatchers.IO) {
+        runCatching {
+            val normalizedEmail = email.trim().lowercase(Locale.ROOT)
+            val validEmail = Regex(
+                "^[A-Za-z0-9._%+-]+@gmail\\.com$",
+                RegexOption.IGNORE_CASE
+            ).matches(normalizedEmail)
+
+            require(username.isNotBlank()) { "Username wajib diisi" }
+            require(validEmail) { "Gunakan alamat email @gmail.com" }
+
+            val otherAccount = dao.findByEmail(normalizedEmail)
+            require(otherAccount == null || otherAccount.id == account.id) {
+                "Email sudah digunakan akun lain"
+            }
+
+            val updatedAccount = account.copy(
+                username = username.trim(),
+                email = normalizedEmail,
+                phone = phone.trim(),
+                birthDate = birthDate.trim(),
+                location = location.trim()
+            )
+
+            val changedRows = dao.update(updatedAccount)
+            check(changedRows == 1) { "Profil gagal disimpan" }
+
+            updatedAccount
+        }
+    }
 }

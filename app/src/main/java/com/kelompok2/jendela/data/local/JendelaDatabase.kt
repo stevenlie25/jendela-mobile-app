@@ -14,7 +14,7 @@ import com.kelompok2.jendela.data.account.UserAccountDao
         UserAccount::class,
         TrainingEnrollment::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class JendelaDatabase : RoomDatabase() {
@@ -42,6 +42,27 @@ abstract class JendelaDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE user_accounts " +
+                            "ADD COLUMN username TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE user_accounts " +
+                            "ADD COLUMN phone TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE user_accounts " +
+                            "ADD COLUMN birthDate TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE user_accounts " +
+                            "ADD COLUMN location TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         @Volatile
         private var instance: JendelaDatabase? = null
 
@@ -52,7 +73,7 @@ abstract class JendelaDatabase : RoomDatabase() {
                     JendelaDatabase::class.java,
                     "jendela.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

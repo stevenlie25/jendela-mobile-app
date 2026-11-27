@@ -3,18 +3,19 @@ package com.kelompok2.jendela.feature.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
@@ -26,22 +27,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kelompok2.jendela.data.account.UserAccount
 import com.kelompok2.jendela.feature.pelatihan.JendelaHeader
 import com.kelompok2.jendela.feature.pelatihan.Training
 import com.kelompok2.jendela.feature.pelatihan.TrainingCard
 
 @Composable
 fun ProfileScreen(
-    email: String,
+    account: UserAccount,
     enrolledTrainings: List<Training>,
     onTrainingClick: (Training) -> Unit,
+    onEditClick: () -> Unit,
     onDashboardClick: () -> Unit,
     onCoursesClick: () -> Unit,
     onBusinessClick: () -> Unit,
     onLogout: () -> Unit
 ) {
     val green = Color(0xFF3A6B4C)
-    val username = email.substringBefore("@")
+    val displayName = account.username.ifBlank {
+        account.email.substringBefore("@")
+    }
 
     Column(
         modifier = Modifier
@@ -67,12 +72,28 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item {
-                Text(
-                    text = "My Profile",
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = green
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "My Profile",
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = green
+                    )
+
+                    Button(
+                        onClick = onEditClick,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = green
+                        ),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Text("Edit")
+                    }
+                }
             }
 
             item {
@@ -91,24 +112,24 @@ fun ProfileScreen(
                             .fillMaxWidth()
                             .padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            androidx.compose.foundation.layout.Box(
+                            Box(
                                 modifier = Modifier
                                     .size(68.dp)
-                                    .border(4.dp, green, CircleShape)
                                     .background(
                                         Color(0xFFE9F0EA),
                                         CircleShape
-                                    ),
+                                    )
+                                    .border(4.dp, green, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = username
+                                    text = displayName
                                         .firstOrNull()
                                         ?.uppercase()
                                         ?: "U",
@@ -119,7 +140,7 @@ fun ProfileScreen(
                             }
 
                             Text(
-                                text = username,
+                                text = displayName,
                                 fontSize = 12.sp,
                                 color = Color.Black
                             )
@@ -127,16 +148,26 @@ fun ProfileScreen(
 
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             Text(
-                                text = "✉  $email",
-                                fontSize = 12.sp,
+                                text = "✉  ${account.email}",
+                                fontSize = 11.sp,
                                 color = Color.DarkGray
                             )
                             Text(
-                                text = "Akun pengguna Jendela",
-                                fontSize = 12.sp,
+                                text = "☎  ${account.phone.ifBlank { "Belum diisi" }}",
+                                fontSize = 11.sp,
+                                color = Color.DarkGray
+                            )
+                            Text(
+                                text = "▦  ${account.birthDate.ifBlank { "Belum diisi" }}",
+                                fontSize = 11.sp,
+                                color = Color.DarkGray
+                            )
+                            Text(
+                                text = "⌖  ${account.location.ifBlank { "Belum diisi" }}",
+                                fontSize = 11.sp,
                                 color = Color.DarkGray
                             )
                         }
@@ -181,6 +212,7 @@ fun ProfileScreen(
                                             onTrainingClick(training)
                                         }
                                     )
+
                                     Text(
                                         text = "Terdaftar",
                                         color = green,

@@ -13,5 +13,9 @@ data class UserAccount(
     val id: Long = 0,
     val email: String,
     val passwordHash: String,
-    val passwordSalt: String
+    val passwordSalt: String,
+    val username: String = "",
+    val phone: String = "",
+    val birthDate: String = "",
+    val location: String = ""
 )
