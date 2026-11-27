@@ -112,9 +112,12 @@ class MainActivity : ComponentActivity() {
 
                 BackHandler(
                     enabled = currentAccount != null &&
-                            (page == "chatbot" ||
-                                    selectedTraining != null ||
-                                    page == "edit_profile")
+                            (
+                                    page == "chatbot" ||
+                                            selectedTraining != null ||
+                                            page == "edit_profile" ||
+                                            page == "evaluation"
+                                    )
                 ) {
                     when {
                         page == "chatbot" -> closeChatbot()
@@ -122,6 +125,7 @@ class MainActivity : ComponentActivity() {
                             selectedTraining = null
                             message = ""
                         }
+                        page == "evaluation" -> openPage("dashboard")
                         else -> openPage("profile")
                     }
                 }
@@ -224,7 +228,10 @@ class MainActivity : ComponentActivity() {
                                     TextButton(
                                         onClick = { closeChatbot() }
                                     ) {
-                                        Text("← Kembali")
+                                        Text(
+                                            text = "← Kembali",
+                                            color = Color(0xFF3A6B4C)
+                                        )
                                     }
 
                                     Text(
@@ -243,6 +250,56 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
 
+                            page == "evaluation" -> {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .background(Color(0xFFF8F9F8))
+                                ) {
+                                    JendelaHeader(
+                                        selectedPage = "",
+                                        onLogoClick = {
+                                            openPage("dashboard")
+                                        },
+                                        onCoursesClick = {
+                                            openPage("courses")
+                                        },
+                                        onBusinessClick = {
+                                            openPage("business")
+                                        },
+                                        onProfileClick = {
+                                            openPage("profile")
+                                        }
+                                    )
+
+                                    TextButton(
+                                        onClick = {
+                                            openPage("dashboard")
+                                        }
+                                    ) {
+                                        Text(
+                                            text = "← Kembali ke Dashboard",
+                                            color = Color(0xFF3A6B4C)
+                                        )
+                                    }
+
+                                    Text(
+                                        text = "Evaluasi Berkala",
+                                        color = Color(0xFF3A6B4C),
+                                        modifier = Modifier.padding(
+                                            horizontal = 24.dp
+                                        )
+                                    )
+
+                                    Text(
+                                        text = "Halaman ini akan dihubungkan ke fitur two-way assessment. Pengisian evaluasi belum tersedia.",
+                                        color = Color.DarkGray,
+                                        modifier = Modifier.padding(24.dp)
+                                    )
+                                }
+                            }
+
                             selectedTraining != null -> {
                                 Box(modifier = Modifier.weight(1f)) {
                                     TrainingDetailScreen(
@@ -255,10 +312,10 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onEnroll = {
                                             val userId = currentAccount?.id
-                                            val trainingId =
-                                                selectedTraining?.id
+                                            val trainingId = selectedTraining?.id
 
-                                            if (!busy &&
+                                            if (
+                                                !busy &&
                                                 userId != null &&
                                                 trainingId != null
                                             ) {
@@ -266,11 +323,10 @@ class MainActivity : ComponentActivity() {
                                                 message = ""
                                                 scope.launch {
                                                     val result =
-                                                        enrollmentRepository
-                                                            .enroll(
-                                                                userId,
-                                                                trainingId
-                                                            )
+                                                        enrollmentRepository.enroll(
+                                                            userId,
+                                                            trainingId
+                                                        )
                                                     busy = false
                                                     result.onFailure { error ->
                                                         message = error.message
@@ -322,30 +378,22 @@ class MainActivity : ComponentActivity() {
                                                 message = ""
                                                 scope.launch {
                                                     val result =
-                                                        accountRepository
-                                                            .updateProfile(
-                                                                account =
-                                                                    account,
-                                                                username =
-                                                                    username,
-                                                                email = email,
-                                                                phone = phone,
-                                                                birthDate =
-                                                                    birthDate,
-                                                                location =
-                                                                    location,
-                                                                interests =
-                                                                    interests
-                                                            )
+                                                        accountRepository.updateProfile(
+                                                            account = account,
+                                                            username = username,
+                                                            email = email,
+                                                            phone = phone,
+                                                            birthDate = birthDate,
+                                                            location = location,
+                                                            interests = interests
+                                                        )
                                                     busy = false
                                                     result.onSuccess { updated ->
-                                                        currentAccount =
-                                                            updated
+                                                        currentAccount = updated
                                                         page = "profile"
                                                     }.onFailure { error ->
-                                                        message =
-                                                            error.message
-                                                                ?: "Profil gagal disimpan"
+                                                        message = error.message
+                                                            ?: "Profil gagal disimpan"
                                                     }
                                                 }
                                             }
@@ -374,8 +422,7 @@ class MainActivity : ComponentActivity() {
                                 Box(modifier = Modifier.weight(1f)) {
                                     ProfileScreen(
                                         account = currentAccount!!,
-                                        enrolledTrainings =
-                                            enrolledTrainings,
+                                        enrolledTrainings = enrolledTrainings,
                                         onTrainingClick = { training ->
                                             selectedTraining = training
                                             message = ""
@@ -401,6 +448,7 @@ class MainActivity : ComponentActivity() {
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxWidth()
                                         .background(Color(0xFFF8F9F8))
                                 ) {
                                     JendelaHeader(
@@ -421,8 +469,7 @@ class MainActivity : ComponentActivity() {
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .padding(24.dp),
-                                        verticalArrangement =
-                                            Arrangement.Center,
+                                        verticalArrangement = Arrangement.Center,
                                         horizontalAlignment =
                                             Alignment.CenterHorizontally
                                     ) {
@@ -442,17 +489,14 @@ class MainActivity : ComponentActivity() {
                                 }
                                 val recommendedTrainings =
                                     TrainingRecommender.recommend(
-                                        trainings =
-                                            TrainingSamples.items,
-                                        interests =
-                                            account.interests
+                                        trainings = TrainingSamples.items,
+                                        interests = account.interests
                                     )
 
                                 Box(modifier = Modifier.weight(1f)) {
                                     DashboardScreen(
                                         username = username,
-                                        trainings =
-                                            recommendedTrainings,
+                                        trainings = recommendedTrainings,
                                         onTrainingClick = { training ->
                                             selectedTraining = training
                                             message = ""
@@ -465,6 +509,9 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onProfileClick = {
                                             openPage("profile")
+                                        },
+                                        onEvaluationClick = {
+                                            openPage("evaluation")
                                         }
                                     )
                                 }
@@ -478,10 +525,12 @@ class MainActivity : ComponentActivity() {
                                 ),
                                 color = Color(0xFF3A6B4C)
                             )
+
                             Text(
                                 text = "Sedang memproses...",
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                color = Color.Black
                             )
                         }
 
