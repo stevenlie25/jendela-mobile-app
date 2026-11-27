@@ -17,5 +17,6 @@ data class UserAccount(
     val username: String = "",
     val phone: String = "",
     val birthDate: String = "",
-    val location: String = ""
+    val location: String = "",
+    val interests: String = ""
 )

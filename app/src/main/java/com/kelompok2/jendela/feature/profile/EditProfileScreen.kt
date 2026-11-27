@@ -12,6 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -19,6 +21,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -26,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kelompok2.jendela.data.account.UserAccount
 import com.kelompok2.jendela.feature.pelatihan.JendelaHeader
+import com.kelompok2.jendela.feature.pelatihan.TrainingSamples
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -51,7 +56,8 @@ fun EditProfileScreen(
         email: String,
         phone: String,
         birthDate: String,
-        location: String
+        location: String,
+        interests: String
     ) -> Unit,
     onBack: () -> Unit,
     onCoursesClick: () -> Unit,
@@ -77,6 +83,23 @@ fun EditProfileScreen(
         mutableStateOf(account.location)
     }
     var showDatePicker by remember { mutableStateOf(false) }
+
+    val selectedInterests = remember(account.id) {
+        mutableStateListOf<String>().apply {
+            addAll(
+                account.interests
+                    .split("|")
+                    .filter { it.isNotBlank() }
+            )
+        }
+    }
+
+    val availableInterests = remember {
+        TrainingSamples.items
+            .map { it.skill }
+            .distinct()
+            .sorted()
+    }
 
     val dateFormat = remember {
         SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply {
@@ -220,6 +243,36 @@ fun EditProfileScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    Text(
+                        text = "Minat keterampilan",
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.Black
+                    )
+
+                    Text(
+                        text = "Pilih satu atau lebih. Geser untuk melihat pilihan lain.",
+                        fontSize = 12.sp,
+                        color = Color.DarkGray
+                    )
+
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(availableInterests) { skill ->
+                            FilterChip(
+                                selected = skill in selectedInterests,
+                                onClick = {
+                                    if (skill in selectedInterests) {
+                                        selectedInterests.remove(skill)
+                                    } else {
+                                        selectedInterests.add(skill)
+                                    }
+                                },
+                                label = { Text(skill) }
+                            )
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
@@ -229,7 +282,8 @@ fun EditProfileScreen(
                                 email.trim(),
                                 phone.trim(),
                                 birthDate.trim(),
-                                location.trim()
+                                location.trim(),
+                                selectedInterests.joinToString("|")
                             )
                         },
                         enabled = username.isNotBlank() && validEmail,
