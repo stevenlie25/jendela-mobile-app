@@ -2,46 +2,534 @@ package com.kelompok2.jendela
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.kelompok2.jendela.data.account.AccountRepository
+import com.kelompok2.jendela.data.account.UserAccount
+import com.kelompok2.jendela.data.local.JendelaDatabase
+import com.kelompok2.jendela.feature.assessment.ui.AssessmentRoute
+import com.kelompok2.jendela.feature.auth.LoginScreen
+import com.kelompok2.jendela.feature.auth.RegisterScreen
+import com.kelompok2.jendela.feature.jobmatching.JobMatchingScreen
+import com.kelompok2.jendela.feature.jobmatching.JobViewModel
+import com.kelompok2.jendela.feature.pelatihan.CoursesScreen
+import com.kelompok2.jendela.feature.pelatihan.DashboardScreen
+import com.kelompok2.jendela.feature.pelatihan.EnrollmentRepository
+import com.kelompok2.jendela.feature.pelatihan.JendelaHeader
+import com.kelompok2.jendela.feature.pelatihan.Training
+import com.kelompok2.jendela.feature.pelatihan.TrainingDetailScreen
+import com.kelompok2.jendela.feature.pelatihan.TrainingRecommender
+import com.kelompok2.jendela.feature.pelatihan.TrainingSamples
+import com.kelompok2.jendela.feature.profile.EditProfileScreen
+import com.kelompok2.jendela.feature.profile.ProfileScreen
+import com.kelompok2.jendela.ui.DelaAiButton
 import com.kelompok2.jendela.ui.theme.JendelaTheme
+import com.kelompok2.jendela.feature.chatbot.DelaAiChatScreen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             JendelaTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
+                val database = remember {
+                    JendelaDatabase.getInstance(applicationContext)
+                }
+                val accountRepository = remember {
+                    AccountRepository(database.userAccountDao())
+                }
+                val enrollmentRepository = remember {
+                    EnrollmentRepository(database.trainingEnrollmentDao())
+                }
+                val scope = rememberCoroutineScope()
+
+                var showRegister by remember { mutableStateOf(false) }
+                var currentAccount by remember {
+                    mutableStateOf<UserAccount?>(null)
+                }
+                var page by remember { mutableStateOf("dashboard") }
+                var chatReturnPage by remember {
+                    mutableStateOf("dashboard")
+                }
+                var selectedTraining by remember {
+                    mutableStateOf<Training?>(null)
+                }
+                var message by remember { mutableStateOf("") }
+                var busy by remember { mutableStateOf(false) }
+
+                val enrolledTrainingIds by remember(currentAccount?.id) {
+                    enrollmentRepository.observeTrainingIds(
+                        currentAccount?.id ?: -1L
                     )
+                }.collectAsState(initial = emptyList())
+
+                fun openPage(destination: String) {
+                    selectedTraining = null
+                    message = ""
+                    page = destination
+                }
+
+                fun openChatbot() {
+                    chatReturnPage = page
+                    message = ""
+                    page = "chatbot"
+                }
+
+                fun closeChatbot() {
+                    page = chatReturnPage
+                    message = ""
+                }
+
+                fun logout() {
+                    currentAccount = null
+                    selectedTraining = null
+                    showRegister = false
+                    page = "dashboard"
+                    chatReturnPage = "dashboard"
+                    message = ""
+                }
+
+                // AssessmentRoute menangani kembali dari detail dan riwayat.
+                BackHandler(
+                    enabled = currentAccount != null &&
+                            (
+                                    page == "chatbot" ||
+                                            selectedTraining != null ||
+                                            page == "edit_profile"
+                                    )
+                ) {
+                    when {
+                        page == "chatbot" -> closeChatbot()
+
+                        selectedTraining != null -> {
+                            selectedTraining = null
+                            message = ""
+                        }
+
+                        else -> openPage("profile")
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .safeDrawingPadding()
+                        .background(Color.White)
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        when {
+                            currentAccount == null && showRegister -> {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    RegisterScreen(
+                                        onRegister = { email, password ->
+                                            if (!busy) {
+                                                busy = true
+                                                message = ""
+
+                                                scope.launch {
+                                                    val result =
+                                                        accountRepository.register(
+                                                            email,
+                                                            password
+                                                        )
+
+                                                    busy = false
+
+                                                    result.onSuccess { account ->
+                                                        currentAccount = account
+                                                        page = "dashboard"
+                                                    }.onFailure { error ->
+                                                        message = error.message
+                                                            ?: "Pendaftaran gagal"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        onLoginClick = {
+                                            showRegister = false
+                                            message = ""
+                                        }
+                                    )
+                                }
+                            }
+
+                            currentAccount == null -> {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    LoginScreen(
+                                        onLogin = { email, password ->
+                                            if (!busy) {
+                                                busy = true
+                                                message = ""
+
+                                                scope.launch {
+                                                    val result =
+                                                        accountRepository.login(
+                                                            email,
+                                                            password
+                                                        )
+
+                                                    busy = false
+
+                                                    result.onSuccess { account ->
+                                                        currentAccount = account
+                                                        page = "dashboard"
+                                                    }.onFailure { error ->
+                                                        message = error.message
+                                                            ?: "Login gagal"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        onRegisterClick = {
+                                            showRegister = true
+                                            message = ""
+                                        }
+                                    )
+                                }
+                            }
+
+                            page == "chatbot" -> {
+                                DelaAiChatScreen(
+                                    onBack = { closeChatbot() },
+                                    onNavigate = { destination ->
+                                        openPage(destination)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            page == "evaluation" -> {
+                                val account = requireNotNull(currentAccount)
+
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .background(Color(0xFFF8F9F8))
+                                ) {
+                                    JendelaHeader(
+                                        selectedPage = "",
+                                        onLogoClick = {
+                                            openPage("dashboard")
+                                        },
+                                        onCoursesClick = {
+                                            openPage("courses")
+                                        },
+                                        onBusinessClick = {
+                                            openPage("business")
+                                        },
+                                        onProfileClick = {
+                                            openPage("profile")
+                                        }
+                                    )
+
+                                    AssessmentRoute(
+                                        placementId = "account-${account.id}",
+                                        onBackToDashboard = {
+                                            openPage("dashboard")
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+
+                            selectedTraining != null -> {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    TrainingDetailScreen(
+                                        training = selectedTraining!!,
+                                        isEnrolled = selectedTraining!!.id in
+                                                enrolledTrainingIds,
+                                        onBack = {
+                                            selectedTraining = null
+                                            message = ""
+                                        },
+                                        onEnroll = {
+                                            val userId = currentAccount?.id
+                                            val trainingId = selectedTraining?.id
+
+                                            if (
+                                                !busy &&
+                                                userId != null &&
+                                                trainingId != null
+                                            ) {
+                                                busy = true
+                                                message = ""
+
+                                                scope.launch {
+                                                    val result =
+                                                        enrollmentRepository.enroll(
+                                                            userId,
+                                                            trainingId
+                                                        )
+
+                                                    busy = false
+
+                                                    result.onFailure { error ->
+                                                        message = error.message
+                                                            ?: "Pendaftaran gagal"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+
+                            page == "courses" -> {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    CoursesScreen(
+                                        trainings = TrainingSamples.items,
+                                        onTrainingClick = { training ->
+                                            selectedTraining = training
+                                            message = ""
+                                        },
+                                        onDashboardClick = {
+                                            openPage("dashboard")
+                                        },
+                                        onBusinessClick = {
+                                            openPage("business")
+                                        },
+                                        onProfileClick = {
+                                            openPage("profile")
+                                        }
+                                    )
+                                }
+                            }
+
+                            page == "edit_profile" -> {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    EditProfileScreen(
+                                        account = currentAccount!!,
+                                        onSave = {
+                                                username,
+                                                email,
+                                                phone,
+                                                birthDate,
+                                                location,
+                                                interests ->
+                                            val account = currentAccount
+
+                                            if (!busy && account != null) {
+                                                busy = true
+                                                message = ""
+
+                                                scope.launch {
+                                                    val result =
+                                                        accountRepository.updateProfile(
+                                                            account = account,
+                                                            username = username,
+                                                            email = email,
+                                                            phone = phone,
+                                                            birthDate = birthDate,
+                                                            location = location,
+                                                            interests = interests
+                                                        )
+
+                                                    busy = false
+
+                                                    result.onSuccess { updated ->
+                                                        currentAccount = updated
+                                                        page = "profile"
+                                                    }.onFailure { error ->
+                                                        message = error.message
+                                                            ?: "Profil gagal disimpan"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        onBack = {
+                                            openPage("profile")
+                                        },
+                                        onCoursesClick = {
+                                            openPage("courses")
+                                        },
+                                        onBusinessClick = {
+                                            openPage("business")
+                                        }
+                                    )
+                                }
+                            }
+
+                            page == "profile" -> {
+                                val enrolledTrainings =
+                                    enrolledTrainingIds.mapNotNull { id ->
+                                        TrainingSamples.items.find {
+                                            it.id == id
+                                        }
+                                    }
+
+                                Box(modifier = Modifier.weight(1f)) {
+                                    ProfileScreen(
+                                        account = currentAccount!!,
+                                        enrolledTrainings = enrolledTrainings,
+                                        onTrainingClick = { training ->
+                                            selectedTraining = training
+                                            message = ""
+                                        },
+                                        onEditClick = {
+                                            openPage("edit_profile")
+                                        },
+                                        onDashboardClick = {
+                                            openPage("dashboard")
+                                        },
+                                        onCoursesClick = {
+                                            openPage("courses")
+                                        },
+                                        onBusinessClick = {
+                                            openPage("business")
+                                        },
+                                        onLogout = { logout() }
+                                    )
+                                }
+                            }
+
+                            page == "business" -> {
+                                val account = requireNotNull(currentAccount)
+
+                                val jobViewModel = remember(account.id) {
+                                    val factory = viewModelFactory {
+                                        initializer {
+                                            JobViewModel()
+                                        }
+                                    }
+
+                                    ViewModelProvider.create(this@MainActivity, factory)[
+                                        "job-matching-${account.id}",
+                                        JobViewModel::class
+                                    ]
+                                }
+
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .background(Color(0xFFF8F9F8))
+                                ) {
+                                    JendelaHeader(
+                                        selectedPage = "business",
+                                        onLogoClick = { openPage("dashboard") },
+                                        onCoursesClick = { openPage("courses") },
+                                        onBusinessClick = {},
+                                        onProfileClick = { openPage("profile") }
+                                    )
+
+                                    JobMatchingScreen(
+                                        viewModel = jobViewModel,
+                                        onBackToDashboard = { openPage("dashboard") },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+
+                            else -> {
+                                val account = currentAccount!!
+                                val username = account.username.ifBlank {
+                                    account.email.substringBefore("@")
+                                }
+                                val recommendedTrainings =
+                                    TrainingRecommender.recommend(
+                                        trainings = TrainingSamples.items,
+                                        interests = account.interests
+                                    )
+
+                                Box(modifier = Modifier.weight(1f)) {
+                                    DashboardScreen(
+                                        username = username,
+                                        trainings = recommendedTrainings,
+                                        onTrainingClick = { training ->
+                                            selectedTraining = training
+                                            message = ""
+                                        },
+                                        onCoursesClick = {
+                                            openPage("courses")
+                                        },
+                                        onBusinessClick = {
+                                            openPage("business")
+                                        },
+                                        onProfileClick = {
+                                            openPage("profile")
+                                        },
+                                        onEvaluationClick = {
+                                            openPage("evaluation")
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (busy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(
+                                    Alignment.CenterHorizontally
+                                ),
+                                color = Color(0xFF3A6B4C)
+                            )
+
+                            Text(
+                                text = "Sedang memproses...",
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                                color = Color.Black
+                            )
+                        }
+
+                        if (message.isNotEmpty()) {
+                            Text(
+                                text = message,
+                                color = Color(0xFFB3261E),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp)
+                            )
+                        }
+                    }
+
+                    if (
+                        currentAccount != null &&
+                        page != "chatbot" &&
+                        !busy
+                    ) {
+                        DelaAiButton(
+                            onClick = { openChatbot() },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(
+                                    end = 20.dp,
+                                    bottom = 20.dp
+                                )
+                        )
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    JendelaTheme {
-        Greeting("Android")
     }
 }
