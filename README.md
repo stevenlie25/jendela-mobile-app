@@ -28,9 +28,9 @@ git switch main
 
 Buka folder project melalui Android Studio. Siapkan Android SDK, JDK yang sesuai dengan konfigurasi project, serta emulator atau perangkat Android.
 
-### 2. Konfigurasi Gemini API Key
+### 2. Konfigurasi Gemini API Key dan Model
 
-Untuk menggunakan Dela AI, setiap pengembang atau penguji perlu menggunakan API key sendiri.
+Untuk menggunakan Dela AI, setiap pengembang atau penguji perlu menggunakan API key sendiri serta mengatur nama model.
 
 1. Buat API key melalui [Google AI Studio](https://aistudio.google.com/apikey).
 2. Buka atau buat `local.properties` di root project, sejajar dengan `settings.gradle.kts`.
@@ -38,9 +38,12 @@ Untuk menggunakan Dela AI, setiap pengembang atau penguji perlu menggunakan API 
 
 ```properties
 GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-Ganti `YOUR_GEMINI_API_KEY` dengan key milik sendiri, tanpa tanda kutip.
+Ganti `YOUR_GEMINI_API_KEY` dengan key milik sendiri, tanpa tanda kutip. 
+
+Setelah menyimpan perubahan, lakukan **Sync Project with Gradle Files**, lalu **Run** ulang aplikasi.
 
 **Jangan commit `local.properties` atau API key ke repository.** Pastikan file tersebut diabaikan Git.
 
