@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,11 +26,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kelompok2.jendela.data.account.AccountRepository
 import com.kelompok2.jendela.data.account.UserAccount
 import com.kelompok2.jendela.data.local.JendelaDatabase
+import com.kelompok2.jendela.feature.assessment.ui.AssessmentRoute
 import com.kelompok2.jendela.feature.auth.LoginScreen
 import com.kelompok2.jendela.feature.auth.RegisterScreen
+import com.kelompok2.jendela.feature.jobmatching.JobMatchingScreen
+import com.kelompok2.jendela.feature.jobmatching.JobViewModel
 import com.kelompok2.jendela.feature.pelatihan.CoursesScreen
 import com.kelompok2.jendela.feature.pelatihan.DashboardScreen
 import com.kelompok2.jendela.feature.pelatihan.EnrollmentRepository
@@ -44,9 +49,11 @@ import com.kelompok2.jendela.feature.profile.EditProfileScreen
 import com.kelompok2.jendela.feature.profile.ProfileScreen
 import com.kelompok2.jendela.ui.DelaAiButton
 import com.kelompok2.jendela.ui.theme.JendelaTheme
+import com.kelompok2.jendela.feature.chatbot.DelaAiChatScreen
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -110,22 +117,23 @@ class MainActivity : ComponentActivity() {
                     message = ""
                 }
 
+                // AssessmentRoute menangani kembali dari detail dan riwayat.
                 BackHandler(
                     enabled = currentAccount != null &&
                             (
                                     page == "chatbot" ||
                                             selectedTraining != null ||
-                                            page == "edit_profile" ||
-                                            page == "evaluation"
+                                            page == "edit_profile"
                                     )
                 ) {
                     when {
                         page == "chatbot" -> closeChatbot()
+
                         selectedTraining != null -> {
                             selectedTraining = null
                             message = ""
                         }
-                        page == "evaluation" -> openPage("dashboard")
+
                         else -> openPage("profile")
                     }
                 }
@@ -145,13 +153,16 @@ class MainActivity : ComponentActivity() {
                                             if (!busy) {
                                                 busy = true
                                                 message = ""
+
                                                 scope.launch {
                                                     val result =
                                                         accountRepository.register(
                                                             email,
                                                             password
                                                         )
+
                                                     busy = false
+
                                                     result.onSuccess { account ->
                                                         currentAccount = account
                                                         page = "dashboard"
@@ -177,13 +188,16 @@ class MainActivity : ComponentActivity() {
                                             if (!busy) {
                                                 busy = true
                                                 message = ""
+
                                                 scope.launch {
                                                     val result =
                                                         accountRepository.login(
                                                             email,
                                                             password
                                                         )
+
                                                     busy = false
+
                                                     result.onSuccess { account ->
                                                         currentAccount = account
                                                         page = "dashboard"
@@ -203,54 +217,18 @@ class MainActivity : ComponentActivity() {
                             }
 
                             page == "chatbot" -> {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxWidth()
-                                        .background(Color(0xFFF8F9F8))
-                                ) {
-                                    JendelaHeader(
-                                        selectedPage = "",
-                                        onLogoClick = {
-                                            openPage("dashboard")
-                                        },
-                                        onCoursesClick = {
-                                            openPage("courses")
-                                        },
-                                        onBusinessClick = {
-                                            openPage("business")
-                                        },
-                                        onProfileClick = {
-                                            openPage("profile")
-                                        }
-                                    )
-
-                                    TextButton(
-                                        onClick = { closeChatbot() }
-                                    ) {
-                                        Text(
-                                            text = "← Kembali",
-                                            color = Color(0xFF3A6B4C)
-                                        )
-                                    }
-
-                                    Text(
-                                        text = "Dela AI",
-                                        color = Color(0xFF3A6B4C),
-                                        modifier = Modifier.padding(
-                                            horizontal = 24.dp
-                                        )
-                                    )
-
-                                    Text(
-                                        text = "Halaman Chatbot sedang disiapkan oleh anggota tim.",
-                                        modifier = Modifier.padding(24.dp),
-                                        color = Color.DarkGray
-                                    )
-                                }
+                                DelaAiChatScreen(
+                                    onBack = { closeChatbot() },
+                                    onNavigate = { destination ->
+                                        openPage(destination)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
 
                             page == "evaluation" -> {
+                                val account = requireNotNull(currentAccount)
+
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
@@ -273,29 +251,12 @@ class MainActivity : ComponentActivity() {
                                         }
                                     )
 
-                                    TextButton(
-                                        onClick = {
+                                    AssessmentRoute(
+                                        placementId = "account-${account.id}",
+                                        onBackToDashboard = {
                                             openPage("dashboard")
-                                        }
-                                    ) {
-                                        Text(
-                                            text = "← Kembali ke Dashboard",
-                                            color = Color(0xFF3A6B4C)
-                                        )
-                                    }
-
-                                    Text(
-                                        text = "Evaluasi Berkala",
-                                        color = Color(0xFF3A6B4C),
-                                        modifier = Modifier.padding(
-                                            horizontal = 24.dp
-                                        )
-                                    )
-
-                                    Text(
-                                        text = "Halaman ini akan dihubungkan ke fitur two-way assessment. Pengisian evaluasi belum tersedia.",
-                                        color = Color.DarkGray,
-                                        modifier = Modifier.padding(24.dp)
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
@@ -321,13 +282,16 @@ class MainActivity : ComponentActivity() {
                                             ) {
                                                 busy = true
                                                 message = ""
+
                                                 scope.launch {
                                                     val result =
                                                         enrollmentRepository.enroll(
                                                             userId,
                                                             trainingId
                                                         )
+
                                                     busy = false
+
                                                     result.onFailure { error ->
                                                         message = error.message
                                                             ?: "Pendaftaran gagal"
@@ -376,6 +340,7 @@ class MainActivity : ComponentActivity() {
                                             if (!busy && account != null) {
                                                 busy = true
                                                 message = ""
+
                                                 scope.launch {
                                                     val result =
                                                         accountRepository.updateProfile(
@@ -387,7 +352,9 @@ class MainActivity : ComponentActivity() {
                                                             location = location,
                                                             interests = interests
                                                         )
+
                                                     busy = false
+
                                                     result.onSuccess { updated ->
                                                         currentAccount = updated
                                                         page = "profile"
@@ -445,6 +412,21 @@ class MainActivity : ComponentActivity() {
                             }
 
                             page == "business" -> {
+                                val account = requireNotNull(currentAccount)
+
+                                val jobViewModel = remember(account.id) {
+                                    val factory = viewModelFactory {
+                                        initializer {
+                                            JobViewModel()
+                                        }
+                                    }
+
+                                    ViewModelProvider.create(this@MainActivity, factory)[
+                                        "job-matching-${account.id}",
+                                        JobViewModel::class
+                                    ]
+                                }
+
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
@@ -453,32 +435,17 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     JendelaHeader(
                                         selectedPage = "business",
-                                        onLogoClick = {
-                                            openPage("dashboard")
-                                        },
-                                        onCoursesClick = {
-                                            openPage("courses")
-                                        },
+                                        onLogoClick = { openPage("dashboard") },
+                                        onCoursesClick = { openPage("courses") },
                                         onBusinessClick = {},
-                                        onProfileClick = {
-                                            openPage("profile")
-                                        }
+                                        onProfileClick = { openPage("profile") }
                                     )
 
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(24.dp),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment =
-                                            Alignment.CenterHorizontally
-                                    ) {
-                                        Text(
-                                            text = "Halaman Business sedang disiapkan.",
-                                            textAlign = TextAlign.Center,
-                                            color = Color.Black
-                                        )
-                                    }
+                                    JobMatchingScreen(
+                                        viewModel = jobViewModel,
+                                        onBackToDashboard = { openPage("dashboard") },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
 
